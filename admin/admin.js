@@ -1,34 +1,88 @@
 import {categories,profileFields,assetURL,validate} from "../content-schema.mjs";
-const repo="Suryas2125/portfolio-ugc", branch="main", endpoint="https://api.github.com/repos/"+repo+"/contents/content/portfolio.json";
+import {login,logout,getUser,requestPasswordRecovery,recoverPassword,acceptInvite,handleAuthCallback} from "@netlify/identity";
+const endpoint="/.netlify/functions/cms-content";
 const $=s=>document.querySelector(s);
 const make=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
-let token="",sha="",data=null,tab="profile",dirty=false,busy=false,baseline="";
+let sha="",data=null,tab="profile",dirty=false,busy=false,baseline="";
 const status=$("#status"),editor=$("#editor"),publish=$("#publish");
 function message(text,type=""){status.textContent=text;status.className=type;}
 function setBusy(value){busy=value;$("#logout").disabled=value;publish.disabled=value||!dirty;$("#login-form button").disabled=value;editor.inert=value;document.querySelectorAll(".tabs button").forEach(b=>b.disabled=value);}
 function mark(){dirty=JSON.stringify(data)!==baseline;publish.disabled=busy||!dirty;counts();}
 function counts(){for(const g of ["works","events"]){$("#"+g+"-count").textContent=data[g].filter(c=>c.published).length+"/"+data[g].length;}}
-function api(url,options={}){
- return fetch(url,{...options,headers:{"Accept":"application/vnd.github+json","Authorization":"Bearer "+token,"X-GitHub-Api-Version":"2022-11-28",...(options.headers||{})},cache:"no-store",redirect:"error"}).then(async r=>{
-  let body;try{body=await r.json();}catch{body={};}
-  if(!r.ok)throw Error(r.status===409||r.status===422?"The content changed on GitHub or could not be saved. Reconnect to load the latest version before retrying.":r.status===401?"Invalid or expired token.":r.status===403||r.status===404?"Access denied. Check token repository selection and Contents read/write permission.":("GitHub request failed ("+r.status+")."));
-  return body;
- });
+function authMessage(text,type=""){const n=$("#auth-status");n.textContent=text;n.className=type;}
+function mode(which){
+ for(const name of ["login","forgot","reset"])$("#"+name+"-form").hidden=name!==which;
+ authMessage("");
 }
-function decode(s){return new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g,"")),c=>c.charCodeAt(0)));}
-function encode(s){const bytes=new TextEncoder().encode(s);let binary="";for(let i=0;i<bytes.length;i+=8192)binary+=String.fromCharCode(...bytes.subarray(i,i+8192));return btoa(binary);}
-$("#login-form").addEventListener("submit",async e=>{
- e.preventDefault();if(busy)return;token=$("#token").value.trim();$("#token").value="";
- setBusy(true);message("Connecting to GitHub…");
- try{
-  const [user,content]=await Promise.all([api("https://api.github.com/user"),api(endpoint+"?ref="+branch)]);
-  const next=JSON.parse(decode(content.content));const errors=validate(next);if(errors.length)throw Error("Invalid repository content:\n"+errors.join("\n"));
-  data=next;sha=content.sha;baseline=JSON.stringify(data);dirty=false;tab="profile";
-  $("#account").textContent="Connected as "+user.login+" · "+repo;
-  $("#login").hidden=true;$("#studio").hidden=false;showTab("profile");message("Connected. Changes are local until you publish.","success");
- }catch(err){token="";message(err.message,"error");}
- finally{setBusy(false);}
+function authError(err,fallback){
+ if(err?.name==="MissingIdentityError")return "Account login has not been enabled on Netlify yet. Contact the site owner.";
+ if(err?.status===429)return "Too many attempts. Please check your inbox and try again later.";
+ return fallback;
+}
+async function api(options={}){
+ const response=await fetch(endpoint,{...options,headers:{"Accept":"application/json",...(options.headers||{})},credentials:"same-origin",cache:"no-store",redirect:"error"});
+ let body;try{body=await response.json();}catch{body={};}
+ if(!response.ok){const error=Error(body.error||"CMS service unavailable ("+response.status+").");error.status=response.status;throw error;}
+ return body;
+}
+async function enterStudio(user){
+ if(!user?.roles?.includes("admin")){await logout().catch(()=>{});throw Object.assign(Error("This account is not authorized to manage the portfolio."),{status:403});}
+ const content=await api();const errors=validate(content.data);
+ if(errors.length)throw Error("Repository content is invalid.");
+ data=content.data;sha=content.sha;baseline=JSON.stringify(data);dirty=false;tab="profile";
+ $("#account").textContent="Signed in as "+user.email;
+ $("#login").hidden=true;$("#studio").hidden=false;showTab("profile");message("Signed in. Changes are local until you publish.","success");
+}
+function authBusy(value){setBusy(value);document.querySelectorAll("#login button,#login input").forEach(e=>e.disabled=value);}
+$("#show-password").addEventListener("click",()=>{
+ const input=$("#password"),button=$("#show-password"),show=input.type==="password";
+ input.type=show?"text":"password";button.textContent=show?"Hide":"Show";button.setAttribute("aria-label",show?"Hide password":"Show password");button.setAttribute("aria-pressed",String(show));
 });
+$("#login-form").addEventListener("submit",async e=>{
+ e.preventDefault();if(busy)return;const email=$("#email").value.trim(),password=$("#password").value;
+ authBusy(true);authMessage("Signing in…");
+ try{const user=await login(email,password);await enterStudio(user);}
+ catch(err){authMessage(authError(err,err.status===503||err.status===403?err.message:"Sign-in failed. Check your email and password, or contact the site owner."),"error");}
+ finally{$("#password").value="";authBusy(false);}
+});
+$("#forgot").addEventListener("click",()=>{mode("forgot");$("#recovery-email").value=$("#email").value;$("#recovery-email").focus();});
+$("#back-login").addEventListener("click",()=>mode("login"));
+$("#forgot-form").addEventListener("submit",async e=>{
+ e.preventDefault();if(busy)return;authBusy(true);
+ const generic="If an eligible account exists, a password reset email will be sent. Check your inbox and spam folder.";
+ try{await requestPasswordRecovery($("#recovery-email").value.trim());authMessage(generic,"success");}
+ catch(err){if(err.name==="MissingIdentityError"||err.status===429)authMessage(authError(err,generic),"error");else authMessage(generic,"success");}
+ finally{authBusy(false);}
+});
+let callbackToken="",callbackType="";
+function clearCallback(){callbackToken="";callbackType="";$("#reset-form").reset();}
+$("#cancel-reset").addEventListener("click",()=>{clearCallback();mode("login");});
+$("#reset-form").addEventListener("submit",async e=>{
+ e.preventDefault();if(busy||!callbackToken)return;
+ const password=$("#new-password").value;
+ if(password.length<12||password!==$("#confirm-password").value){authMessage("Passwords must match and contain at least 12 characters.","error");return;}
+ authBusy(true);authMessage("Saving password…");
+ try{
+  if(callbackType==="invite")await acceptInvite(callbackToken,password);else await recoverPassword(callbackToken,password);
+  clearCallback();await logout();mode("login");authMessage("Password saved. Sign in with your email and new password.","success");
+ }catch(err){authMessage(authError(err,"Unable to complete this request. The link may be expired or invalid. Request a fresh link."),"error");}
+ finally{authBusy(false);}
+});
+async function initialize(){
+ authBusy(true);
+ try{
+  const params=new URLSearchParams(location.hash.slice(1));
+  const recovery=params.get("recovery_token"),invite=params.get("invite_token");
+  if(recovery||invite){
+   callbackType=recovery?"recovery":"invite";callbackToken=recovery||invite;
+   history.replaceState(null,"",location.pathname+location.search);
+   $("#reset-title").textContent=callbackType==="invite"?"Create your password":"Set a new password";mode("reset");return;
+  }
+  await handleAuthCallback();
+  const user=await getUser();if(user)await enterStudio(user);
+ }catch(err){authMessage(authError(err,err.status===503||err.status===403?err.message:"Unable to restore your session. Please sign in."),"error");}
+ finally{authBusy(false);}
+}
 function field(label,value,onChange,{type="text",wide=false,options=null}={}){
  const wrapper=make("label",wide?"wide":"",label);let input;
  if(options){input=make("select");for(const option of options){const node=make("option","",option);node.value=option;input.append(node);}}
@@ -75,15 +129,18 @@ publish.addEventListener("click",async()=>{
  if(!confirm("Publish your portfolio changes to the main branch? This updates the public repository."))return;
  setBusy(true);message("Publishing changes…");
  try{
-  const current=await api(endpoint+"?ref="+branch);
-  if(current.sha!==sha)throw Error("Someone else edited this content. Reconnect to load the latest version; your current edits have not been overwritten.");
-  const result=await api(endpoint,{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:"Update portfolio content via CMS",content:encode(JSON.stringify(data,null,2)+"\n"),sha,branch})});
-  sha=result.content.sha;baseline=JSON.stringify(data);dirty=false;message("Published to GitHub ("+result.commit.sha.slice(0,7)+"). The public website updates after its hosting deployment completes.","success");
+  const result=await api({method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({data,sha})});
+  sha=result.sha;baseline=JSON.stringify(data);dirty=false;message("Published to GitHub ("+result.commit.slice(0,7)+"). The public website updates after its hosting deployment completes.","success");
  }catch(err){message(err.message,"error");}
  finally{setBusy(false);mark();}
 });
-$("#logout").addEventListener("click",()=>{
- if(dirty&&!confirm("Disconnect and discard unpublished changes?"))return;
- token="";sha="";data=null;dirty=false;baseline="";editor.replaceChildren();$("#studio").hidden=true;$("#login").hidden=false;$("#token").focus();message("Disconnected.");
+$("#logout").addEventListener("click",async()=>{
+ if(busy||(dirty&&!confirm("Sign out and discard unpublished changes?")))return;
+ setBusy(true);
+ try{await logout();sha="";data=null;dirty=false;baseline="";editor.replaceChildren();$("#studio").hidden=true;$("#login").hidden=false;mode("login");$("#email").focus();authMessage("Signed out.","success");message("");}
+ catch{message("Could not sign out. Please try again.","error");}
+ finally{setBusy(false);}
 });
 addEventListener("beforeunload",e=>{if(dirty){e.preventDefault();e.returnValue="";}});
+
+initialize();

@@ -1,0 +1,15 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {createHandler} from "../lib/cms-content.mjs";
+const data=JSON.parse(readFileSync(new URL("../content/portfolio.json",import.meta.url),"utf8")),sha="a".repeat(40),url="https://site.example/.netlify/functions/cms-content";
+const req=(method="GET",body={data,sha},origin="https://site.example")=>new Request(url,{method,...(method==="PUT"?{headers:{origin,"content-type":"application/json"},body:JSON.stringify(body)}:{})});
+const make=(user,secret="server-secret",fetcher=()=>{throw Error("unexpected GitHub request");})=>createHandler({getUser:async()=>user,secret:()=>secret,fetcher});
+const admin={roles:["admin"]};
+test("unauthenticated and non-admin requests are denied",async()=>{assert.equal((await make(null)(req())).status,401);assert.equal((await make({roles:["member"]})(req("PUT"))).status,403);});
+test("cross-origin writes blocked before auth",async()=>{assert.equal((await make(admin)(req("PUT",{data,sha},"https://evil.example"))).status,403);});
+test("missing server credential fails closed",async()=>{assert.equal((await make(admin,"")(req())).status,503);});
+test("bad revision and invalid schema rejected",async()=>{assert.equal((await make(admin)(req("PUT",{data,sha:"bad"}))).status,400);assert.equal((await make(admin)(req("PUT",{data:{},sha}))).status,400);});
+test("read returns sanitized transport data",async()=>{const r=await make(admin,"secret",async(u,o)=>{assert.match(u,/content\/portfolio.json\?ref=main$/);assert.equal(o.headers.Authorization,"Bearer secret");return Response.json({encoding:"base64",content:Buffer.from(JSON.stringify(data)).toString("base64"),sha});})(req());assert.equal(r.status,200);assert.deepEqual(await r.json(),{sha,data});});
+test("write fixes path, branch and payload; secret never returned",async()=>{const r=await make(admin,"secret",async(u,o)=>{assert.match(u,/content\/portfolio.json$/);const b=JSON.parse(o.body);assert.equal(b.branch,"main");assert.equal(b.sha,sha);assert.deepEqual(JSON.parse(Buffer.from(b.content,"base64").toString()),data);return Response.json({content:{sha},commit:{sha:"b".repeat(40)}});})(req("PUT",{data,sha,path:"other",branch:"evil"}));assert.equal(r.status,200);assert.deepEqual(await r.json(),{sha,commit:"b".repeat(40)});});
+test("stale revisions return conflict",async()=>{assert.equal((await make(admin,"secret",async()=>new Response(null,{status:409}))(req("PUT"))).status,409);});

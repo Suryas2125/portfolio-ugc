@@ -1,22 +1,17 @@
-# Portfolio CMS
+# Portfolio Studio — email/password authentication
 
-The site remains static and dependency-free. Visit `/admin/` on the deployed website (or `http://127.0.0.1:8000/admin/` after running `node server.mjs` locally). The dashboard writes only `content/portfolio.json` to the `main` branch through GitHub's Contents API. The public site reads that file and retains the original layout. No database or CMS subscription is required.
+The admin page at /admin/ uses Netlify Identity and a same-origin Netlify Function. The email address is the user ID. There is no public registration or browser-side GitHub token field. Netlify Identity handles accounts, sessions, and password recovery. The function checks the server-verified admin role for every content read and write; it uses a server-only GitHub credential scoped to this repository.
 
-## First-time sign-in
+## One-time hosting setup (site owner)
 
-1. Sign into GitHub as the repository owner (or an authorized user with write access).
-2. Open https://github.com/settings/personal-access-tokens/new and create a **fine-grained** personal access token. Choose an expiration, resource owner Suryas2125, only the portfolio-ugc repository, and repository permission **Contents: Read and write** (Metadata read is automatic). Do not grant additional permissions.
-3. Copy the token into the password field of your own HTTPS portfolio's /admin/ page. Never paste it into a chat, commit, or share it. The token stays in tab memory and is discarded on disconnect/reload. This is token-based authentication, not an OAuth login or server-side user management. Revoke the token in GitHub if compromised.
-4. Edit Profile, Works, or Events. Add, edit, remove, reorder and hide videos. Publish changes commits JSON to GitHub. A Git-connected Netlify deployment should redeploy automatically; for manual deployments redeploy the updated repository yourself.
+1. Open https://app.netlify.com/projects/boisterous-nougat-dd5cec/identity and enable Identity. Under registration select **Invite only**; keep email confirmation enabled.
+2. Invite your own email under Identity > Users. Click the invitation email and choose a password (12 characters minimum). In the Identity user settings assign the **admin** role. Sign out/in after setting the role.
+3. Create a fine-grained GitHub token restricted to Suryas2125/portfolio-ugc with Contents read/write. Set an expiration. In Netlify Project configuration > Environment variables set **CMS_GITHUB_TOKEN** to that token, scope **Functions** only and production deploy context only. Never put it in source, browser code, or chat. Rotate before expiration. This one-time service credential is not used by the CMS login screen.
+4. Trigger a deploy from main. Netlify's repository build configuration runs npm test and npm run build, publishes dist and builds the function. Use an HTTPS deployment. Never manually publish the raw repository.
+5. Open https://boisterous-nougat-dd5cec.netlify.app/admin/ and sign in using your email and password. Forgot password sends a recovery email; the link opens the new-password form. Password recovery emails are rate limited by Netlify. Default email links landing on the home page are routed to /admin/ automatically.
 
-## Media
+Public signups should stay disabled. Only accounts with the admin role can access the publishing function. Netlify manages password storage; do not add passwords to JSON. Hidden content remains publicly accessible in the GitHub repository. Media uploads are not supported; use public media URLs. GitHub publishing uses the content blob revision to reject stale writes.
 
-Google Drive videos must be accessible to anyone with the link. YouTube and direct HTTPS MP4 links are also supported. Other HTTPS video links open in a new tab. Use public thumbnail/portrait image URLs or existing assets/ paths; this editor does not upload media files. For Drive thumbnails use https://drive.google.com/thumbnail?id=FILE_ID&sz=w600 . Existing large MP4 files are Git LFS pointers in GitHub's normal API; Drive playback avoids reliance on LFS materialization. The original portrait is large; replace its URL with an optimized image when available.
+## Tests and deployment verification
 
-Hidden entries are **not private drafts**: this repository and JSON are public. Do not put confidential content or credentials in it. On a JSON fetch/validation failure the page displays the original embedded fallback content. The fallback is not updated by CMS edits and is intended for availability, not privacy. The new event labels are placeholders pending your confirmation of their exact names.
-
-## Local checks
-
-Run `node --test tests/content.test.mjs` and `node server.mjs`. Open the site and /admin/ in a browser. Check mobile navigation, filters, video lightbox and escape, and test publishing only when ready to change the public content. Verify the GitHub commit and Netlify deploy afterward.
-
-For production use, serve the site over HTTPS and restrict the token to this one repository. The admin uses no third-party scripts and no persistent token storage. GitHub itself enforces repository permissions. The page is public but writes require a valid token. A compromised same-origin website could still access credentials during a session; use a short-lived restricted token and keep the site code trusted.
+Run npm install, npm test, npm run build. The dist directory includes only public assets and the bundled admin UI; server source and node_modules are not served. Test the deployed admin login, invalid login, invite, password reset, sign-out, non-admin rejection, unauthorized API request and a harmless content edit/publish/restore. Identity requires a deployed Netlify project; local static preview cannot exercise live auth. For local visual preview run cd dist && node ../server.mjs. Review the Netlify deploy log before calling the rollout complete.
