@@ -10,6 +10,8 @@ const types = {
   ".jpeg": "image/jpeg",
   ".jpg": "image/jpeg",
   ".js": "text/javascript; charset=utf-8",
+  ".mjs": "text/javascript; charset=utf-8",
+  ".json": "application/json; charset=utf-8",
   ".mp4": "video/mp4",
   ".png": "image/png",
 };
@@ -18,7 +20,8 @@ createServer((request, response) => {
   const url = new URL(request.url || "/", `http://${request.headers.host}`);
   const cleanPath = decodeURIComponent(url.pathname).replace(/^\/+/, "") || "index.html";
   const requested = normalize(cleanPath).replace(/^(\.\.[/\\])+/, "");
-  const filePath = join(root, requested);
+  let filePath = join(root, requested);
+  if (existsSync(filePath) && statSync(filePath).isDirectory()) filePath = join(filePath, "index.html");
 
   if (!existsSync(filePath)) {
     response.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });

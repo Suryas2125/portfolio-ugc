@@ -1,0 +1,92 @@
+{
+  "profile": {
+    "siteTitle": "Surya | Tech Content Creator",
+    "headline": "Tech Content",
+    "headline2": "Creator",
+    "tagline": "AI, apps, Web3, and useful digital tools explained with clarity, warmth, and a developer’s eye.",
+    "handle": "@surya.tech",
+    "portrait": "assets/surya-portrait.jpg",
+    "portraitAlt": "Surya smiling in front of green leaves",
+    "intro": "Hi, I’m Surya",
+    "role": "Creator + Developer",
+    "bioNote": "Turning technical products into stories people understand.",
+    "about": "Tech content creator & developer passionate about AI, apps, Web3, and useful digital tools. I create engaging content that simplifies complex technology into easy-to-understand experiences. Having both creator and developer experience allows me to communicate technical products in a way that connects with everyday users.",
+    "x": "https://x.com/Surya_x0",
+    "instagram": "https://www.instagram.com/__s_.u_r_y_.a__?igsh=eTNqYzVxaGZ4OG8z",
+    "email": "workwithsurya01@gmail.com",
+    "focus": [
+      "AI",
+      "Apps",
+      "Web3",
+      "Dev Tools"
+    ]
+  },
+  "works": [
+    {
+      "title": "AI Tool Explainer",
+      "description": "Short-form breakdown of a useful AI workflow with a clear user benefit.",
+      "category": "ai",
+      "video": "https://drive.google.com/file/d/1adbxGLmum9IjEBQ7gvHdGO9S8luo1bIu/view",
+      "poster": "assets/ai-tool-explainer-thumbnail.jpg",
+      "published": true
+    },
+    {
+      "title": "App Walkthrough",
+      "description": "Screen-led product story showing what the app does and why it matters.",
+      "category": "apps",
+      "video": "https://drive.google.com/file/d/18j5n5ugxXGLPV8dUxrtW_OIG8B3KxRw3/view",
+      "poster": "assets/app-walkthrough-thumbnail.jpg",
+      "published": true
+    },
+    {
+      "title": "Education",
+      "description": "Clear learning-focused content that makes practical concepts easier to understand.",
+      "category": "education",
+      "video": "https://drive.google.com/file/d/1vZEgZYcitO2OBanrdcm1Gk3j8Pd_zHJu/view",
+      "poster": "assets/education-thumbnail.jpg",
+      "published": true
+    },
+    {
+      "title": "Web3 Concept Simplified",
+      "description": "Plain-language creator video for wallet, token, or community products.",
+      "category": "web3",
+      "video": "https://drive.google.com/file/d/1A6e93oMzyNVPrZ0Dgv0r6CyDYglXZAfM/view",
+      "poster": "assets/web3-thumbnail.jpg",
+      "published": true
+    },
+    {
+      "title": "Web3 App",
+      "description": "Creator walkthrough for a Web3 app, focused on product value and user trust.",
+      "category": "web3",
+      "video": "https://drive.google.com/file/d/15y0vcgenqgOQOqZGPuSCla_X6Yd0IE-m/view",
+      "poster": "assets/web3-app-thumbnail.jpg",
+      "published": true
+    }
+  ],
+  "events": [
+    {
+      "title": "Event Highlights 1",
+      "description": "Highlights from a tech event.",
+      "category": "events",
+      "video": "https://drive.google.com/file/d/10CcOFyHbht34A6fBtPrNPwxxgRvkE0bS/view",
+      "poster": "https://drive.google.com/thumbnail?id=10CcOFyHbht34A6fBtPrNPwxxgRvkE0bS&sz=w600",
+      "published": true
+    },
+    {
+      "title": "Event Highlights 2",
+      "description": "More moments from a tech event.",
+      "category": "events",
+      "video": "https://drive.google.com/file/d/1QIilrjsDT-Dw6N0RAJ0Rs2XVAJCmENl-/view",
+      "poster": "https://drive.google.com/thumbnail?id=1QIilrjsDT-Dw6N0RAJ0Rs2XVAJCmENl-&sz=w600",
+      "published": true
+    },
+    {
+      "title": "Hackathon",
+      "description": "Fast-paced tech story from a hackathon build, focused on the idea and outcome.",
+      "category": "events",
+      "video": "https://drive.google.com/file/d/1xWIVhQD96xc-C6v9bSe-gHtSQxNJE-62/view",
+      "poster": "https://drive.google.com/thumbnail?id=1xWIVhQD96xc-C6v9bSe-gHtSQxNJE-62&sz=w600",
+      "published": true
+    }
+  ]
+}

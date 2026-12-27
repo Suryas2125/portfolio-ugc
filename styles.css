@@ -881,52 +881,52 @@ figure {
   background: var(--rust);
 }
 
-.reveal-section .hero-copy,
-.reveal-section .portrait-stage,
-.reveal-section .contact-row,
-.reveal-section .signal-row,
-.reveal-section .about-intro,
-.reveal-section .about-copy,
-.reveal-section .section-heading,
-.reveal-section .work-card {
+.js .reveal-section .hero-copy,
+.js .reveal-section .portrait-stage,
+.js .reveal-section .contact-row,
+.js .reveal-section .signal-row,
+.js .reveal-section .about-intro,
+.js .reveal-section .about-copy,
+.js .reveal-section .section-heading,
+.js .reveal-section .work-card {
   opacity: 0;
   transform: translateY(34px);
   transition: opacity 700ms ease, transform 700ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-.reveal-section.in-view .hero-copy,
-.reveal-section.in-view .portrait-stage,
-.reveal-section.in-view .contact-row,
-.reveal-section.in-view .signal-row,
-.reveal-section.in-view .about-intro,
-.reveal-section.in-view .about-copy,
-.reveal-section.in-view .section-heading,
-.reveal-section.in-view .work-card {
+.js .reveal-section.in-view .hero-copy,
+.js .reveal-section.in-view .portrait-stage,
+.js .reveal-section.in-view .contact-row,
+.js .reveal-section.in-view .signal-row,
+.js .reveal-section.in-view .about-intro,
+.js .reveal-section.in-view .about-copy,
+.js .reveal-section.in-view .section-heading,
+.js .reveal-section.in-view .work-card {
   opacity: 1;
   transform: translateY(0);
 }
 
-.reveal-section.in-view .portrait-stage,
-.reveal-section.in-view .about-copy,
-.reveal-section.in-view .work-card:nth-child(2) {
+.js .reveal-section.in-view .portrait-stage,
+.js .reveal-section.in-view .about-copy,
+.js .reveal-section.in-view .work-card:nth-child(2) {
   transition-delay: 120ms;
 }
 
-.reveal-section.in-view .contact-row,
-.reveal-section.in-view .signal-row,
-.reveal-section.in-view .work-card:nth-child(3) {
+.js .reveal-section.in-view .contact-row,
+.js .reveal-section.in-view .signal-row,
+.js .reveal-section.in-view .work-card:nth-child(3) {
   transition-delay: 220ms;
 }
 
-.reveal-section.in-view .work-card:nth-child(4) {
+.js .reveal-section.in-view .work-card:nth-child(4) {
   transition-delay: 320ms;
 }
 
-.reveal-section.in-view .work-card:nth-child(5) {
+.js .reveal-section.in-view .work-card:nth-child(5) {
   transition-delay: 400ms;
 }
 
-.reveal-section.in-view .work-card:nth-child(6) {
+.js .reveal-section.in-view .work-card:nth-child(6) {
   transition-delay: 480ms;
 }
 
@@ -1047,3 +1047,11 @@ figure {
     top: 24px;
   }
 }
+
+#events .work-grid {grid-template-columns:repeat(3,minmax(0,1fr))}
+.events-card {background:linear-gradient(140deg,#a92812,#271a20)}
+.video-external {position:fixed;bottom:16px;left:50%;transform:translateX(-50%);color:white;text-decoration:underline;z-index:3;font-size:.9rem;white-space:nowrap}
+.empty-content {color:var(--muted);grid-column:1/-1}
+@media(max-width:900px){#events .work-grid{grid-template-columns:1fr}}
+@media(max-width:520px){.site-header nav a{padding:8px 9px;font-size:.78rem}.site-header{gap:6px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.work-card,.video-thumb-media{transition:none}}

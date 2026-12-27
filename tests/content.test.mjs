@@ -1,0 +1,10 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {assetURL,videoSource,validate} from "../content-schema.mjs";
+const data=JSON.parse(readFileSync(new URL("../content/portfolio.json",import.meta.url),"utf8"));
+test("migrated content validates",()=>{assert.deepEqual(validate(data),[]);assert.equal(data.works.length,5);assert.equal(data.events.length,3);});
+test("rejects unsafe URLs",()=>{for(const s of ["javascript:alert(1)","data:text/html,foo","http://example.com","assets/../secret","https://user:pass@example.com"])assert.equal(assetURL(s),"");});
+test("video source types",()=>{assert.equal(videoSource(data.events[0].video).kind,"embed");assert.match(videoSource(data.events[0].video).src,/\/preview$/);assert.equal(videoSource("assets/a.mp4").kind,"video");assert.equal(videoSource("https://youtu.be/dQw4w9WgXcQ").kind,"embed");assert.equal(videoSource("https://example.com/video").kind,"external");assert.equal(videoSource("assets/a.html"),null);});
+test("invalid data is rejected",()=>{const copy=structuredClone(data);copy.works[0].video="javascript:alert(1)";copy.events[0].published="false";assert.equal(validate(copy).length,2);});
+test("visibility and empty optional poster",()=>{const copy=structuredClone(data);copy.works[0].published=false;copy.works[0].poster="";assert.deepEqual(validate(copy),[]);});
